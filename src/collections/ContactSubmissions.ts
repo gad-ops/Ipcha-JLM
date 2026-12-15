@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
 
-const LEADS_RECIPIENT = 'Office@ipcha.org.il'
+const LEADS_RECIPIENT = process.env.LEADS_RECIPIENT || 'Office@ipcha.org.il'
 
 function escapeHtml(value: string) {
   return value

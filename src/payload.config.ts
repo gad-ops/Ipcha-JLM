@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -19,15 +20,37 @@ import { ContactSubmissions } from './collections/ContactSubmissions'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-// Resend email delivery (contact form leads, password resets). Only enabled once
-// RESEND_API_KEY is set — falls back to Payload's default console-logging behavior otherwise.
-const emailAdapter = process.env.RESEND_API_KEY
-  ? resendAdapter({
-      apiKey: process.env.RESEND_API_KEY,
-      defaultFromAddress: process.env.RESEND_FROM || 'noreply@ipcha.org.il',
-      defaultFromName: 'איפכא',
-    })
-  : undefined
+// Email delivery (contact form leads, password resets).
+// 1. Gmail SMTP — enabled when GMAIL_USER + GMAIL_APP_PASSWORD are set (App Password, not the account password).
+// 2. Resend — enabled when RESEND_API_KEY is set (requires a verified domain).
+// Otherwise Payload falls back to logging emails to the console.
+// Strip invisible bidi/whitespace chars that sneak in when copying from a Hebrew UI.
+const clean = (v?: string) => (v || '').replace(/[\s\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+const gmailUser = clean(process.env.GMAIL_USER)
+const gmailPass = clean(process.env.GMAIL_APP_PASSWORD)
+
+const emailAdapter =
+  gmailUser && gmailPass
+    ? nodemailerAdapter({
+        defaultFromAddress: gmailUser,
+        defaultFromName: 'איפכא',
+        transportOptions: {
+          host: 'smtp.gmail.com',
+          port: 465,
+          secure: true,
+          auth: {
+            user: gmailUser,
+            pass: gmailPass,
+          },
+        },
+      })
+    : process.env.RESEND_API_KEY
+      ? resendAdapter({
+          apiKey: process.env.RESEND_API_KEY,
+          defaultFromAddress: process.env.RESEND_FROM || 'noreply@ipcha.org.il',
+          defaultFromName: 'איפכא',
+        })
+      : undefined
 
 export default buildConfig({
   admin: {
