@@ -52,7 +52,23 @@ const emailAdapter =
         })
       : undefined
 
+// Origins Payload may trust when building absolute links (e.g. the password-reset link).
+// Without this, Payload 3 refuses to use the request's Host header and the link comes out as "http:///...".
+const trustedHosts = [
+  'www.ipcha.org.il',
+  'ipcha.org.il',
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_URL,
+].filter(Boolean) as string[]
+// Both schemes, in case the request URL reaches Payload as http behind Vercel's proxy.
+const trustedOrigins = [
+  'http://localhost:3000',
+  ...trustedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
+]
+
 export default buildConfig({
+  cors: trustedOrigins,
   admin: {
     user: Users.slug,
     importMap: {
