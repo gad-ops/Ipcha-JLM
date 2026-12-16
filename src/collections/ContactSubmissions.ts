@@ -2,7 +2,10 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
 
-const LEADS_RECIPIENT = process.env.LEADS_RECIPIENT || 'Office@ipcha.org.il'
+// Strip invisible bidi/whitespace chars that sneak in when copying an address from a Hebrew UI.
+const LEADS_RECIPIENT =
+  (process.env.LEADS_RECIPIENT || '').replace(/[\s\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '') ||
+  'Office@ipcha.org.il'
 
 function escapeHtml(value: string) {
   return value
